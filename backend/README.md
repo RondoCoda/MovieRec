@@ -1,6 +1,6 @@
 # Backend (FastAPI)
 
-This backend is built against the **Member B v2 PostgreSQL schema** in `sql/schema.sql`.
+This backend is built against the **PostgreSQL schema** in `sql/schema.sql`.
 It does not create or modify the database schema. Load the dataset and install the
 application indexes using the existing project instructions before testing database routes.
 
