@@ -53,9 +53,9 @@ The platform implements three recommendation approaches.
 
 Movies are ranked using a Bayesian Average score:
 
-\[
-Score=\frac{vR+mC}{v+m}
-\]
+$$
+Score = \frac{vR + mC}{v + m}
+$$
 
 This considers both average ratings and the number of ratings, reducing the influence of movies with very few ratings. The minimum rating count parameter \(m\) is set to 50.
 
