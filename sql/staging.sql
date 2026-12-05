@@ -1,5 +1,11 @@
--- 第 3 步 ①：暂存表。字段和原始 CSV 一模一样，全部用宽松的类型，保证 COPY 一定能成功。
--- 不加主键、不加约束：脏数据先原样进来，清洗在 staging_to_final.sql 里用 SQL 做。
+-- Step 3: Create staging tables.
+-- Columns match the original CSV files and use flexible data types.
+-- Raw data is loaded first; cleaning is performed in staging_to_final.sql.
+
+-- WARNING:
+-- This script drops the existing staging schema and all its objects.
+-- Any data currently stored in staging will be permanently deleted.
+-- Run this script only when preparing a fresh data import.
 DROP SCHEMA IF EXISTS staging CASCADE;
 CREATE SCHEMA staging;
 

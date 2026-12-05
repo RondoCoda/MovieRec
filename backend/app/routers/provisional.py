@@ -1,14 +1,10 @@
-"""Provisional Popular + per-user recommendation endpoints (integration glue, Member D).
-
-Status: NOT final. The popularity formula awaits team/TA confirmation
-(docs/recommendation-requirements-pending.md, docs/requirements.md FR-1).
-Member A owns this module; review before merging to main.
+"""Popular and personalized movie recommendation endpoints.
 
 Definitions implemented here:
-- Popular: IMDB-style Bayesian average  (v*R + m*C) / (v + m), m = 50.
+- Popular: Bayesian Average (v*R + m*C) / (v + m), with m = 50.
 - For a user: the user's top-rated movies (>= 4.0, at most 3 seeds) feed the
-  existing Genre-based Jaccard cache; similar movies are weighted by the seed
-  rating, already-rated titles are excluded.
+  existing Genre-based Jaccard cache. Similar movies are weighted by the seed
+  rating, and already-rated titles are excluded.
 """
 
 from typing import Any
@@ -28,7 +24,7 @@ CACHE_SIZE = 50
 
 @router.get(
     "/recommendations/popular",
-    summary="Top movies by Bayesian average rating (provisional formula)",
+    summary="Top movies by Bayesian average rating",
 )
 def popular_movies(
     limit: int = Query(default=10, ge=1, le=50),
@@ -94,7 +90,7 @@ def get_one_rating(
 
 @router.get(
     "/recommendations/users/{user_id}",
-    summary="Per-user recommendations from rating history (provisional)",
+    summary="Personalized recommendations based on user rating history",
 )
 def for_user(
     user_id: int,
@@ -124,11 +120,17 @@ def for_user(
     # recommendations.py: commit before reading generated rows).
     with db:
         for seed in seeds:
-            fetch_one(
+            cached = fetch_one(
                 db,
-                "SELECT refresh_movie_similarity(%s, %s) AS generated_count",
-                (seed["movie_id"], CACHE_SIZE),
+                "SELECT movie_id FROM movie_similarity_cache WHERE movie_id = %s",
+                (seed["movie_id"],),
             )
+            if cached is None:
+                fetch_one(
+                    db,
+                    "SELECT refresh_movie_similarity(%s, %s) AS generated_count",
+                     (seed["movie_id"], CACHE_SIZE),
+                )
 
     placeholders = ",".join(["%s"] * len(seeds))
     return fetch_all(

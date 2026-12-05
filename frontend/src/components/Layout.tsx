@@ -97,7 +97,7 @@ export default function Layout() {
       <main className="container">
         <Outlet />
         <p className="footer-note">
-          DSC5003 Group Project · Track 1 · MovieRec — frontend by Member D
+          DSC5003 Group Project · MovieRec
         </p>
       </main>
     </>

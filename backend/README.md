@@ -63,6 +63,7 @@ Then open:
 Keep the terminal running while using these URLs. `127.0.0.1` is the same computer,
 not a public website. The health check verifies the database connection too.
 
+
 ## 4. Implemented endpoints
 
 | Method | Endpoint | Purpose |
@@ -75,25 +76,62 @@ not a public website. The health check verifies the database connection too.
 | GET | `/api/users/{user_id}/ratings` | Rating history |
 | PUT | `/api/users/{user_id}/ratings/{movie_id}` | Create/update a half-star rating |
 | GET | `/api/recommendations/movies/{movie_id}/similar?limit=10` | Top-N movies by Genre-based Jaccard Similarity |
+| GET | `/api/recommendations/popular?limit=10` | Popular movies ranked by provisional Bayesian Average |
+| GET | `/api/recommendations/users/{user_id}?limit=12` | Personalized recommendations based on user rating history |
 
 The current schema has no username, email, or other profile fields. Therefore the user
 endpoint returns `user_id`, rating count, tag count, and watch count; it does not invent
 profile information. A user and movie must already exist before a rating can be submitted.
 
-## 5. Movie Similarity recommendation
+The Popular Movies ranking uses a provisional Bayesian Average formula and is subject to team/TA confirmation.
 
-The team selected Genre-based Jaccard Similarity for the first version. The score is
-`|A intersection B| / |A union B|`, where A and B are the movies' genre sets. The first
-request for a source movie computes and caches its top 50 results in `movie_similarity`;
-subsequent requests read the cache. The SQL function uses an advisory transaction lock
-when refreshing the same source movie concurrently. Run `sql/recommendations.sql` before
-calling this endpoint. If a movie's genres change, manually refresh it with
-`SELECT refresh_movie_similarity(movie_id, 50);`.
 
-The Popular Movies ranking formula remains unimplemented until the course brief or team
-confirms whether it should use rating count, average rating, Bayesian weighted rating, or
-another definition. Confirm that the instructor accepts genre-based similarity before
-final submission; see `docs/recommendation-requirements-pending.md`.
+
+## 5. Recommendation Methods
+
+### 5.1 Movie Similarity Recommendation
+
+The system uses Genre-based Jaccard Similarity to measure the similarity between two movies based on their genre sets.
+
+The Jaccard similarity score is calculated as:
+
+`J(A, B) = |A intersection B| / |A union B|`
+
+The first request for a source movie calculates and caches its top 50 similar movies in `movie_similarity`. Subsequent requests retrieve the results from the cache.
+
+The SQL function uses an advisory transaction lock to prevent concurrent refreshes for the same source movie.
+
+If a movie's genre assignments change, its similarity results can be refreshed using:
+
+`SELECT refresh_movie_similarity(movie_id, 50);`
+
+### 5.2 Popular Movies Recommendation
+
+The Popular Movies endpoint uses the Bayesian Average formula to rank movies:
+
+`Score = (v * R + m * C) / (v + m)`
+
+Where:
+- `v` is the number of ratings for a movie.
+- `R` is the movie's average rating.
+- `m` is the weighting parameter, set to 50.
+- `C` is the global average rating across all movies.
+
+This method considers both the average rating and the number of ratings to reduce the influence of movies with very few ratings.
+
+### 5.3 Personalized Recommendations
+
+The personalized recommendation endpoint uses the user's rating history together with Genre-based Jaccard Similarity.
+
+The system selects up to three movies rated 4.0 or higher by the user as seed movies.
+
+Similar movies are then ranked using a rating-weighted similarity score:
+
+`Score(j) = SUM(rating(i) * J(i, j))`
+
+Movies that the user has already rated are excluded from the recommendation results.
+
+The similarity results are stored in `movie_similarity` and reused through the existing cache mechanism.
 
 ## 6. Notes
 

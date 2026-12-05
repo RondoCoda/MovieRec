@@ -48,8 +48,14 @@ GROUP BY t.user_id, t.movie_id, tg.tag_id;     -- 清洗后同一人对同一部
 
 -- 6) 外部链接：imdbId 保留前导零，tmdbId 空值转 NULL
 INSERT INTO links (movie_id, imdb_id, tmdb_id)
-SELECT movie_id, imdb_id, NULLIF(tmdb_id, '')::INT
-FROM staging.links;
+SELECT l.movie_id, l.imdb_id, NULLIF(l.tmdb_id, '')::INT
+FROM staging.links l
+WHERE EXISTS (
+    SELECT 1
+    FROM movies m
+    WHERE m.movie_id = l.movie_id
+);
+
 
 COMMIT;
 
