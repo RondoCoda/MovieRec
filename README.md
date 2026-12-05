@@ -63,9 +63,9 @@ This considers both average ratings and the number of ratings, reducing the infl
 
 Movie similarity is calculated from genre sets:
 
-\[
-J(A,B)=\frac{|A\cap B|}{|A\cup B|}
-\]
+$$
+J(A,B) = \frac{|A \cap B|}{|A \cup B|}
+$$
 
 The system calculates and stores the top 50 similar movies for each requested source movie. Subsequent requests reuse the cached results.
 
@@ -73,9 +73,9 @@ The system calculates and stores the top 50 similar movies for each requested so
 
 The system selects up to three movies rated 4.0 or higher by a user as seed movies. Similar movies are ranked using a rating-weighted similarity score:
 
-\[
-Score(j)=\sum_i Rating(i)\times J(i,j)
-\]
+$$
+Score(j) = \sum_i Rating(i) \times J(i,j)
+$$
 
 Movies already rated by the user are excluded from the recommendations.
 
